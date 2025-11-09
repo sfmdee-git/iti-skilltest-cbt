@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ITI CBT Exam</title>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+    input, button { padding: 10px; margin: 5px; width: 100%; }
+    .question { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    .option { background: #e0e0e0; margin: 5px; padding: 10px; border-radius: 5px; }
+    .selected { background: #007bff; color: white; }
+    #timer { font-weight: bold; color: red; }
+  </style>
+</head>
+<body>
+  <h2 id="title">ITI ઇલેક્ટ્રિશિયન CBT પરીક્ષા</h2>
+  <button onclick="toggleLang()">English</button>
+
+  <!-- Login -->
+  <div id="login">
+    <input id="roll" placeholder="રોલ નંબર" /><br/>
+    <input id="dob" type="date" /><br/>
+    <button onclick="login()">પરીક્ષા શરૂ કરો</button>
+  </div>
+
+  <!-- Exam -->
+  <div id="exam" style="display:none">
+    <div id="timer">સમય: 30:00</div>
+    <div id="questions"></div>
+    <button onclick="submitExam()">સબમિટ કરો</button>
+  </div>
+
+  <!-- Result -->
+  <div id="result" style="display:none">
+    <h3>તમારો સ્કોર: <span id="score"></span>/100</h3>
+  </div>
+
+<script>
+let lang = 'gu';
+const translations = {
+  en: { title: "ITI Electrician CBT Exam", roll: "Roll No", start: "Start Exam", time: "Time Left", submit: "Submit", score: "Your Score" },
+  gu: { title: "ITI ઇલેક્ટ્રિશિયન CBT પરીક્ષા", roll: "રોલ નંબર", start: "પરીક્ષા શરૂ કરો", time: "બાકી સમય", submit: "સબમિટ કરો", score: "તમારો સ્કોર" }
+};
+
+function t(key) { return translations[lang][key]; }
+
+function toggleLang() {
+  lang = lang === 'en' ? 'gu' : 'en';
+  document.getElementById('title').innerText = t('title');
+  document.querySelector('#login button').innerText = t('start');
+  document.querySelector('#exam button').innerText = t('submit');
+}
+
+// Hardcoded Questions (Replace with your own)
+const questions = [
+  { text: "વિદ્યુત પ્રવાહનું એકમ શું છે?", text_en: "Unit of current?", options: ["એમ્પીયર","વોલ્ટ","ઓહ્મ","વોટ"], options_en: ["Ampere","Volt","Ohm","Watt"], correct: 0 },
+  { text: "લાઇવ વાયરનો રંગ?", text_en: "Color of live wire?", options: ["લાલ","કાળો","લીલો","પીળો"], options_en: ["Red","Black","Green","Yellow"], correct: 0 }
+];
+
+let answers = {}, timeLeft = 1800, timer;
+
+async function login() {
+  const roll = document.getElementById('roll').value;
+  const dob = document.getElementById('dob').value;
+  if (!roll || !dob) return alert("બધી માહિતી ભરો");
+
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('exam').style.display = 'block';
+
+  // Show questions
+  const qdiv = document.getElementById('questions');
+  qdiv.innerHTML = '';
+  questions.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `<p><strong>${i+1}. ${lang==='gu'?q.text:q.text_en}</strong></p>`;
+    (lang==='gu'?q.options:q.options_en).forEach((opt, j) => {
+      const btn = document.createElement('div');
+      btn.className = 'option';
+      btn.innerText = opt;
+      btn.onclick = () => {
+        document.querySelectorAll(`.q${i}`).forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        answers[i] = j;
+      };
+      btn.className += ` q${i}`;
+      div.appendChild(btn);
+    });
+    qdiv.appendChild(div);
+  });
+
+  // Timer
+  timer = setInterval(() => {
+    timeLeft--;
+    const m = Math.floor(timeLeft/60), s = timeLeft%60;
+    document.getElementById('timer').innerText = `${t('time')}: ${m}:${s.toString().padStart(2,'0')}`;
+    if (timeLeft <= 0) submitExam();
+  }, 1000);
+}
+
+function submitExam() {
+  clearInterval(timer);
+  let score = 0;
+  questions.forEach((q, i) => { if (answers[i] === q.correct) score += 50; });
+  document.getElementById('exam').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('score').innerText = score;
+  
+  // Save result to Google Sheets (via Appsmith)
+  fetch('YOUR_APPSMITH_URL', { method: 'POST', body: JSON.stringify({ roll: document.getElementById('roll').value, score }) });
+}
+</script>
+</body>
+</html>
